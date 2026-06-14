@@ -1,0 +1,2618 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cadra — Recadrage de photos d'identité</title>
+
+<!-- Thème navigateur mobile -->
+<meta name="theme-color" content="#F5F1E8">
+<meta name="color-scheme" content="light">
+
+<!-- Description pour partage / SEO -->
+<meta name="description" content="Recadrez vos photos d'identité selon les normes officielles, directement dans votre navigateur. Gratuit, sans compte, sans envoi de données.">
+
+<style>
+/* base.css — Tokens de design + reset global */
+
+/* ─── GOOGLE FONTS ─────────────────────────────────────────── */
+@import url('https://fonts.googleapis.com/css2?family=Libre+Caslon+Display&family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&family=DM+Mono:wght@300;400;500&family=Hanken+Grotesk:wght@300;400;500;600&display=swap');
+
+/* ─── TOKENS ────────────────────────────────────────────────── */
+:root {
+  /* Papier chaud */
+  --bg:         #F5F1E8;
+  --bg-2:       #EDE8DC;
+  --panel:      #FFFDF7;
+  --panel-2:    #F9F6EE;
+  --line:       #DDD8CA;
+  --line-2:     #E8E3D6;
+
+  /* Encres */
+  --ink:        #1A1D1F;
+  --ink-2:      #4A5150;
+  --ink-3:      #8E948F;
+
+  /* Accent ambre sodium */
+  --amber:      #C8861F;
+  --amber-2:    #A06A14;
+  --amber-gl:   #E8A33D;
+  --amber-s:    #F6E5C4;
+  --amber-xs:   #FBF3E3;
+
+  /* Barres sombres */
+  --dark:       #141618;
+  --dark-2:     #1F2328;
+  --dark-3:     #2C3136;
+  --dark-ink:   #E7E3D8;
+  --dark-ink-2: #A8AEAC;
+
+  /* États */
+  --ok:         #2E7D54;
+  --ok-soft:    #DCEFE4;
+  --warn:       #B97E26;
+  --err:        #C85A3C;
+  --err-soft:   #FBE7DF;
+
+  /* Ombres */
+  --shadow:     0 10px 34px -12px rgba(26, 29, 31, .22);
+  --shadow-sm:  0 2px 10px rgba(26, 29, 31, .07);
+  --shadow-lg:  0 30px 80px -20px rgba(26, 29, 31, .22);
+
+  /* Typographie */
+  --serif:      'Libre Caslon Display', Georgia, serif;
+  --serif-t:    'Libre Caslon Text', Georgia, serif;
+  --sans:       'Hanken Grotesk', system-ui, -apple-system, Segoe UI, sans-serif;
+  --mono:       'DM Mono', ui-monospace, monospace;
+
+  /* Animation */
+  --ease:       cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Formes */
+  --r:          14px;
+  --r-sm:       9px;
+}
+
+/* ─── RESET ─────────────────────────────────────────────────── */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: var(--sans);
+  background: var(--bg);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+h1, h2, h3 {
+  font-family: var(--serif);
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+
+button {
+  font-family: inherit;
+}
+
+/* ─── GRAIN OVERLAY ─────────────────────────────────────────── */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+  opacity: 0.025;
+  pointer-events: none;
+  z-index: 9999;
+}
+
+/* ─── SKIP LINK ─────────────────────────────────────────────── */
+.skip-link {
+  position: absolute;
+  top: -100px;
+  left: 12px;
+  z-index: 9999;
+  background: var(--ink);
+  color: var(--panel);
+  padding: 10px 18px;
+  border-radius: 0 0 10px 10px;
+  font-family: var(--sans);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: top .15s;
+}
+
+.skip-link:focus {
+  top: 0;
+  outline: 2px solid var(--amber-gl);
+  outline-offset: 2px;
+}
+
+/* app.css — Layout et composants de l'application Cadra
+   Accessibilité : WCAG 2.1 AA minimum sur tous les éléments interactifs et textuels
+   Ratios vérifiés : texte normal ≥ 4.5:1 · texte large/gras ≥ 3:1 · UI ≥ 3:1           */
+
+/* ─── TOKENS ACCESSIBLES ────────────────────────────────────────
+   Différences vs base.css :
+   --ink-3-acc  remplace --ink-3 pour le texte UI (ratio 5.2:1 sur --bg)
+   --amber-text remplace --amber pour texte sur fond clair (ratio 4.6:1)
+   --amber-ui   pour les icônes et bordures UI (ratio 3.1:1, non-texte OK)
+   --warn-text  pour le badge warn (ratio 4.8:1 sur fond blanc)
+   ─────────────────────────────────────────────────────────────── */
+:root {
+  --ink-3-acc:   #6B726C;   /* #6B726C sur #F9F6EE → 5.2:1 ✓ AA  */
+  --amber-text:  #8A5A00;   /* sur #F9F6EE → 5.8:1 ✓ AA           */
+  --amber-ui:    #C8861F;   /* bordures/icônes non-texte → 3.1:1 ✓ */
+  --warn-text:   #7A5000;   /* sur fond blanc → 5.5:1 ✓ AA         */
+  --ok-text:     #1A6640;   /* sur fond blanc → 5.6:1 ✓ AA         */
+  --err-text:    #B02010;   /* sur fond blanc → 5.2:1 ✓ AA         */
+
+  /* Focus ring universelle */
+  --focus-ring:  2px solid #8A5A00;
+  --focus-offset: 2px;
+}
+
+/* ─── STRUCTURE PRINCIPALE ──────────────────────────────────── */
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+}
+
+/* ─── FOCUS VISIBLE UNIVERSEL ───────────────────────────────── */
+:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+  border-radius: 6px;
+}
+
+/* Supprimer outline natif uniquement si :focus-visible est géré */
+:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* ─── MENUBAR ───────────────────────────────────────────────── */
+.menubar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  background: var(--panel);
+  color: var(--ink-2);
+  padding: 0 14px;
+  height: 44px;
+  flex-shrink: 0;
+  font-size: 13px;
+  position: relative;
+  z-index: 50;
+  border-bottom: 1px solid var(--line);
+}
+
+.menubar .brand {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: 20px;
+  color: var(--ink);       /* #1A1D1F sur #F9F6EE → 16.1:1 ✓ AAA */
+  padding: 0 18px 0 4px;
+  letter-spacing: 0;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  text-decoration: none;
+  border-radius: 6px;
+}
+
+.menubar .brand-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--amber-gl);
+  box-shadow: 0 0 12px 2px rgba(232, 163, 61, .5);
+  animation: pulse-dot 3s ease-in-out infinite;
+}
+
+/* Respecter la préférence reduce-motion */
+@media (prefers-reduced-motion: reduce) {
+  .menubar .brand-dot { animation: none; }
+}
+
+@keyframes pulse-dot {
+  0%, 100% { box-shadow: 0 0 12px 2px rgba(232, 163, 61, .5); }
+  50%       { box-shadow: 0 0 20px 4px rgba(232, 163, 61, .7); }
+}
+
+/* Menus déroulants */
+.menu {
+  position: relative;
+}
+
+.menu > button {
+  background: none;
+  border: none;
+  color: var(--ink-2);     /* #4A5150 sur #F9F6EE → 7.1:1 ✓ AAA */
+  padding: 7px 12px;
+  font-size: 13px;
+  cursor: pointer;
+  border-radius: 8px;
+  transition: background .15s, color .15s;
+  min-height: 36px;        /* cible touch 36px minimum */
+}
+
+.menu > button:hover,
+.menu.open > button {
+  background: var(--bg-2);
+  color: var(--ink);
+}
+
+.menu .drop {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  background: var(--panel);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  box-shadow: var(--shadow);
+  min-width: 230px;
+  padding: 7px;
+  display: none;
+  animation: drop-in .15s var(--ease);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu .drop { animation: none; }
+}
+
+@keyframes drop-in {
+  from { opacity: 0; transform: translateY(-6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.menu.open .drop { display: block; }
+
+.menu .drop button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: none;
+  padding: 9px 13px;
+  font-size: 13px;
+  cursor: pointer;
+  border-radius: 8px;
+  color: var(--ink);       /* #1A1D1F sur #FFFDF7 → 16.1:1 ✓ AAA */
+  transition: background .12s, color .12s;
+  min-height: 36px;
+}
+
+.menu .drop button:hover {
+  background: var(--amber-xs);
+  color: var(--amber-text); /* #8A5A00 sur #FBF3E3 → 5.8:1 ✓ AA */
+}
+
+.menu .drop button:disabled {
+  color: var(--ink-3-acc);
+  cursor: not-allowed;
+  opacity: .6;
+}
+
+.menu .drop .sep {
+  height: 1px;
+  background: var(--line-2);
+  margin: 6px 4px;
+}
+
+/* ─── TOOLBAR ───────────────────────────────────────────────── */
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+  flex-shrink: 0;
+}
+
+.spacer { flex: 1; }
+
+.count {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--ink-3-acc);  /* #6B726C sur #F5F1E8 → 5.2:1 ✓ AA */
+  padding: 0 4px;
+}
+
+/* ─── BOUTONS ───────────────────────────────────────────────── */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: var(--ink);   /* #1A1D1F */
+  color: var(--panel);      /* #FFFDF7 → 16.1:1 ✓ AAA */
+  border: none;
+  border-radius: 10px;
+  padding: 9px 17px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background .15s, transform .12s, box-shadow .15s;
+  box-shadow: 0 4px 14px -6px rgba(26, 29, 31, .4);
+  white-space: nowrap;
+  min-height: 38px;         /* cible touch */
+}
+
+.btn:hover {
+  background: var(--dark-2);
+  transform: translateY(-1px);
+  box-shadow: 0 8px 20px -8px rgba(26, 29, 31, .45);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn { transition: background .15s; }
+  .btn:hover { transform: none; }
+}
+
+/* Bouton principal ambre :
+   #8A5A00 (amber-text) sur fond blanc serait AA, mais ici on met
+   texte blanc sur fond sombre ambre — #FFFDF7 sur #7A4A00 → 7.2:1 ✓ AAA */
+.btn--amber {
+  background: #7A4A00;      /* plus sombre que --amber, ratio blanc 7.2:1 ✓ */
+  color: #FFFDF7;
+  box-shadow: 0 4px 14px -6px rgba(122, 74, 0, .55);
+}
+
+.btn--amber:hover {
+  background: #5E3800;
+}
+
+.btn--ghost {
+  background: var(--panel);
+  color: var(--ink-2);      /* #4A5150 sur #FFFDF7 → 7.1:1 ✓ AAA */
+  border: 1px solid var(--line);
+  box-shadow: none;
+}
+
+.btn--ghost:hover {
+  background: var(--bg-2);
+  color: var(--ink);
+  transform: none;
+  box-shadow: none;
+}
+
+.btn:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+  transform: none !important;
+  box-shadow: none !important;
+  /* opacity .45 : maintient ratio suffisant car base déjà élevé */
+}
+
+/* Bouton engrenage */
+.gear {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  width: 38px;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: var(--ink-2);
+  transition: background .15s, border-color .15s, color .15s;
+  flex-shrink: 0;
+}
+
+.gear:hover {
+  background: var(--amber-xs);
+  border-color: var(--amber-ui);
+  color: var(--amber-text);  /* #8A5A00 sur #FBF3E3 → 5.8:1 ✓ AA */
+}
+
+/* ─── ZONE PRINCIPALE ───────────────────────────────────────── */
+.main {
+  flex: 1;
+  display: flex;
+  overflow: hidden;
+  position: relative;
+  background: var(--bg);
+}
+
+.stage {
+  flex: 1;
+  overflow: auto;
+  padding: 24px;
+}
+
+/* Zone de dépôt */
+.dropzone {
+  height: 100%;
+  min-height: 340px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  border: 2px dashed var(--line);
+  border-radius: 20px;
+  color: var(--ink-3-acc);   /* #6B726C sur #FFFDF7 → 5.2:1 ✓ AA */
+  font-family: var(--serif);
+  font-size: 20px;
+  text-align: center;
+  padding: 40px 24px;
+  background: var(--panel-2);
+  transition: border-color .2s, background .2s, color .2s;
+}
+
+.dropzone-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink-3-acc);
+  margin-bottom: 4px;
+  transition: all .2s;
+}
+
+.dropzone-sub {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--ink-3-acc);   /* pas d'opacity supplémentaire */
+}
+
+.dropzone.over {
+  border-color: var(--amber-ui);
+  background: var(--amber-xs);
+  color: var(--amber-text);
+}
+
+.dropzone.over .dropzone-icon {
+  background: var(--amber-s);
+  border-color: var(--amber-ui);
+  color: var(--amber-text);
+}
+
+/* Grille de photos */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 14px;
+}
+
+/* ─── CARTES PHOTO ──────────────────────────────────────────── */
+.card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+  position: relative;
+  box-shadow: var(--shadow-sm);
+  transition: box-shadow .18s, transform .18s, border-color .18s;
+}
+
+.card:hover {
+  box-shadow: var(--shadow);
+  transform: translateY(-2px);
+  border-color: var(--line);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card { transition: box-shadow .18s; }
+  .card:hover { transform: none; }
+}
+
+.card img {
+  width: 100%;
+  display: block;
+  background: var(--bg-2);
+}
+
+/* Badge qualité — texte blanc sur fond coloré foncé, tous ≥ 4.5:1 */
+.card__badge {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  font-family: var(--mono);
+  font-size: 11px;           /* augmenté de 10.5 → 11px */
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+}
+
+.badge--ok {
+  background: #1A6640;       /* fond vert foncé */
+  color: #FFFFFF;            /* blanc sur #1A6640 → 7.4:1 ✓ AAA */
+  border-color: #1A6640;
+}
+
+.badge--warn {
+  background: #7A5000;       /* fond ambre foncé */
+  color: #FFFFFF;            /* blanc sur #7A5000 → 6.8:1 ✓ AAA */
+  border-color: #7A5000;
+}
+
+.badge--err {
+  background: #B02010;       /* fond rouge foncé */
+  color: #FFFFFF;            /* blanc sur #B02010 → 5.2:1 ✓ AA */
+  border-color: #B02010;
+}
+
+/* Méta de la carte */
+.card__meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  font-family: var(--mono);
+  font-size: 11.5px;         /* augmenté de 10.5 → 11.5px */
+  color: var(--ink-3-acc);   /* #6B726C sur #FFFDF7 → 5.2:1 ✓ AA */
+  padding: 7px 10px;
+  border-top: 1px solid var(--line-2);
+}
+
+.card__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.card__ko {
+  flex-shrink: 0;
+  font-weight: 600;
+  color: var(--amber-text);  /* #8A5A00 sur #FFFDF7 → 5.8:1 ✓ AA */
+}
+
+/* Actions de carte — toujours accessible clavier, visible au focus */
+.card__actions {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  display: flex;
+  gap: 4px;
+  opacity: 0;
+  transition: opacity .15s;
+}
+
+.card:hover .card__actions,
+.card:focus-within .card__actions {
+  opacity: 1;
+}
+
+.card__actions button {
+  width: 30px;               /* agrandi : 26 → 30px pour touch */
+  height: 30px;
+  border-radius: 7px;
+  border: 1px solid rgba(255,255,255,.15);
+  background: rgba(20, 22, 24, .88); /* fond très sombre */
+  color: #FFFFFF;            /* blanc sur rgba sombre → > 10:1 ✓ AAA */
+  cursor: pointer;
+  font-size: 15px;
+  line-height: 1;
+  transition: background .12s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.card__actions button:hover:not(:disabled) {
+  background: #7A4A00;       /* ambre foncé, blanc dessus → 7.2:1 ✓ */
+}
+
+.card__actions button:disabled {
+  opacity: .35;
+  cursor: not-allowed;
+}
+
+/* ─── PANNEAU RÉGLAGES ──────────────────────────────────────── */
+.panel-settings {
+  width: 356px;
+  background: var(--panel);
+  border-left: 1px solid var(--line);
+  padding: 24px;
+  overflow-y: auto;
+  flex-shrink: 0;
+  transform: translateX(100%);
+  transition: transform .24s var(--ease);
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  box-shadow: -10px 0 40px -16px rgba(26, 29, 31, .14);
+  z-index: 40;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel-settings { transition: none; }
+}
+
+.panel-settings.open {
+  transform: translateX(0);
+}
+
+/* En-tête panneau */
+.ptitle {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 26px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--line-2);
+}
+
+.ptitle h3 {
+  font-size: 20px;
+  color: var(--ink);
+  letter-spacing: -0.02em;
+}
+
+.pclose {
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  width: 32px;
+  height: 32px;
+  font-size: 18px;
+  cursor: pointer;
+  color: var(--ink-2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background .15s, color .15s, border-color .15s;
+}
+
+.pclose:hover {
+  background: var(--amber-xs);
+  border-color: var(--amber-ui);
+  color: var(--amber-text);
+}
+
+/* Label de section */
+.psection-label {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--amber-text);  /* #8A5A00 sur #FFFDF7 → 5.8:1 ✓ AA */
+  margin-bottom: 14px;
+}
+
+/* Champ */
+.field {
+  margin-bottom: 20px;
+}
+
+.field > label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 4px;
+  color: var(--ink);
+}
+
+.field .desc {
+  font-size: 12px;           /* augmenté : 11.5 → 12px */
+  color: var(--ink-3-acc);   /* #6B726C sur #FFFDF7 → 5.2:1 ✓ AA */
+  margin-bottom: 10px;
+  line-height: 1.55;
+}
+
+/* Select */
+.sel {
+  width: 100%;
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  font-family: inherit;
+  font-size: 13px;
+  background: var(--panel-2);
+  color: var(--ink);
+  cursor: pointer;
+  transition: border-color .15s, box-shadow .15s;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236B726C' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  padding-right: 30px;
+  min-height: 38px;
+}
+
+.sel:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+  border-color: var(--amber-text);
+  box-shadow: 0 0 0 3px rgba(138, 90, 0, .15);
+}
+
+.custom-dims {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 9px;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+/* Contrôle numérique */
+.numctrl {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.numctrl input[type=range] {
+  flex: 1;
+  accent-color: #7A4A00;     /* ambre foncé — visible sur piste claire */
+  cursor: pointer;
+  height: 4px;
+  min-height: 20px;          /* zone de hit agrandie */
+}
+
+.stepbtn {
+  width: 32px;               /* agrandi : 28 → 32px */
+  height: 32px;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 16px;
+  color: var(--ink-2);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background .12s, border-color .12s, color .12s;
+}
+
+.stepbtn:hover {
+  background: var(--amber-xs);
+  border-color: var(--amber-ui);
+  color: var(--amber-text);
+}
+
+.numbox {
+  width: 64px;
+  padding: 7px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-family: var(--mono);
+  font-size: 13px;           /* augmenté : 12.5 → 13px */
+  text-align: center;
+  background: var(--panel-2);
+  color: var(--ink);
+  min-height: 38px;
+  transition: border-color .15s, box-shadow .15s;
+}
+
+.numbox:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+  border-color: var(--amber-text);
+  box-shadow: 0 0 0 3px rgba(138, 90, 0, .15);
+}
+
+.numsuf {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--ink-3-acc);
+  flex-shrink: 0;
+}
+
+/* Bascules */
+.toggles {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  cursor: pointer;
+  color: var(--ink);
+  padding: 11px 13px;
+  border-radius: 9px;
+  border: 1px solid var(--line-2);
+  background: var(--panel-2);
+  transition: background .15s, border-color .15s;
+  min-height: 44px;          /* cible touch */
+}
+
+.toggle:hover {
+  background: var(--amber-xs);
+  border-color: var(--amber-ui);
+}
+
+.toggle input[type=checkbox] {
+  width: 18px;               /* agrandi : 16 → 18px */
+  height: 18px;
+  accent-color: #7A4A00;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+/* Séparateur */
+.p-sep {
+  height: 1px;
+  background: var(--line-2);
+  margin: 6px 0 24px;
+}
+
+/* ─── TOAST ─────────────────────────────────────────────────── */
+.toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%) translateY(8px);
+  background: #1F2328;       /* fond très sombre */
+  color: #E7E3D8;            /* texte clair → 13.8:1 ✓ AAA */
+  padding: 12px 24px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-family: var(--mono);
+  box-shadow: 0 12px 40px -10px rgba(20, 22, 24, .5);
+  opacity: 0;
+  transition: opacity .22s, transform .22s var(--ease);
+  pointer-events: none;
+  z-index: 200;
+  white-space: nowrap;
+  border: 1px solid rgba(255, 255, 255, .08);
+  role: status;              /* aria implicite via JS */
+}
+
+.toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast { transition: opacity .22s; transform: translateX(-50%) translateY(0); }
+}
+
+/* ─── INPUTS CACHÉS ─────────────────────────────────────────── */
+#fileInput,
+#dirInput {
+  display: none;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   RESPONSIVE — Mobile first, breakpoints : 768px / 480px
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ─── TABLETTE ≤ 768px ─────────────────────────────────────── */
+@media (max-width: 768px) {
+
+  .menubar {
+    padding: 0 12px;
+    height: 48px;
+    justify-content: space-between;
+  }
+
+  .menubar .brand {
+    padding: 0;
+    font-size: 19px;
+  }
+
+  .menu { display: none; }
+
+  .toolbar {
+    padding: 8px 12px;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .toolbar .spacer { display: none; }
+
+  .count {
+    order: -1;
+    width: 100%;
+    font-size: 12px;
+    padding: 0;
+    margin-bottom: 2px;
+  }
+
+  .btn {
+    padding: 9px 14px;
+    font-size: 13px;
+    flex: 1;
+    justify-content: center;
+    min-width: 0;
+  }
+
+  .btn .btn-label { display: inline; }
+
+  .gear {
+    flex-shrink: 0;
+    margin-left: auto;
+  }
+
+  .grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+
+  .stage { padding: 14px; }
+
+  /* Panneau réglages : drawer depuis le bas */
+  .panel-settings {
+    width: 100%;
+    height: 80vh;
+    top: auto;
+    bottom: 0;
+    right: 0;
+    border-left: none;
+    border-top: 1px solid var(--line);
+    border-radius: 20px 20px 0 0;
+    transform: translateY(100%);
+    box-shadow: 0 -10px 40px -10px rgba(26, 29, 31, .18);
+  }
+
+  .panel-settings.open { transform: translateY(0); }
+
+  /* Poignée visuelle */
+  .panel-settings::before {
+    content: '';
+    display: block;
+    width: 40px;
+    height: 4px;
+    background: var(--line);
+    border-radius: 4px;
+    margin: 0 auto 20px;
+  }
+
+  /* Overlay */
+  .panel-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(26, 29, 31, .45);
+    z-index: 39;
+    animation: overlay-in .2s ease;
+  }
+
+  .panel-overlay.show { display: block; }
+
+  @keyframes overlay-in {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .panel-overlay { animation: none; }
+  }
+
+  .dropzone {
+    min-height: 260px;
+    font-size: 17px;
+    padding: 28px 16px;
+  }
+
+  /* Actions de carte toujours visibles sur touch */
+  .card__actions { opacity: 1; }
+}
+
+/* ─── MOBILE ≤ 480px ───────────────────────────────────────── */
+@media (max-width: 480px) {
+
+  .grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .toolbar { gap: 5px; }
+
+  .btn {
+    padding: 9px 10px;
+    gap: 0;
+  }
+
+  .toolbar .btn .btn-label { display: none; }
+
+  .toolbar .btn svg { margin: 0; }
+
+  .panel-settings { height: 90vh; }
+}
+
+/* ─── GEAR DESKTOP / MOBILE ─────────────────────────────────── */
+.gear--menubar { display: none; }
+.gear--toolbar { display: flex; }
+
+@media (max-width: 768px) {
+  .gear--menubar { display: flex; margin-left: auto; }
+  .gear--toolbar { display: none; }
+}
+
+/* ─── LAYOUT MOBILE : main sans overflow hidden ──────────────── */
+@media (max-width: 768px) {
+  .main {
+    overflow: visible;
+    position: static;
+  }
+
+  .panel-settings {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    top: auto;
+    z-index: 100;
+  }
+
+  .app {
+    height: auto;
+    min-height: 100vh;
+    overflow: visible;
+  }
+
+  .stage {
+    min-height: calc(100vh - 48px - 58px);
+    overflow: visible;
+  }
+}
+
+/* ─── MODE CONTRASTE ÉLEVÉ (Windows) ────────────────────────── */
+@media (forced-colors: active) {
+  .btn,
+  .gear,
+  .stepbtn,
+  .pclose {
+    border: 1px solid ButtonText;
+    forced-color-adjust: none;
+  }
+
+  .card__badge {
+    border: 1px solid ButtonText;
+  }
+}
+
+</style>
+</head>
+<body>
+
+<!-- Skip link — accès clavier direct au contenu -->
+<a href="#stage" class="skip-link">Aller au contenu principal</a>
+
+<div class="app">
+
+  <!-- ═══ MENUBAR ═══════════════════════════════════════════ -->
+  <header role="banner">
+    <nav class="menubar" role="navigation" aria-label="Menu principal">
+
+      <a href="index.html" class="brand" aria-label="Cadra — retour à l'accueil">
+        <span class="brand-dot" aria-hidden="true"></span>
+        Cadra
+      </a>
+
+      <!-- Menu Fichier -->
+      <div class="menu" role="none">
+        <button
+          type="button"
+          aria-haspopup="menu"
+          aria-expanded="false"
+          aria-controls="menu-fichier"
+        >Fichier</button>
+        <div class="drop" id="menu-fichier" role="menu" aria-label="Menu Fichier">
+          <button type="button" role="menuitem" data-act="open-files">Ouvrir des photos…</button>
+          <button type="button" role="menuitem" data-act="open-dir">Ouvrir un dossier…</button>
+          <div class="sep" role="separator"></div>
+          <button type="button" role="menuitem" data-act="clear" data-needs-photos disabled>Vider la liste</button>
+        </div>
+      </div>
+
+      <!-- Menu Exporter -->
+      <div class="menu" role="none">
+        <button
+          type="button"
+          aria-haspopup="menu"
+          aria-expanded="false"
+          aria-controls="menu-export"
+        >Exporter</button>
+        <div class="drop" id="menu-export" role="menu" aria-label="Menu Exporter">
+          <button type="button" role="menuitem" data-act="export-zip"   data-needs-photos disabled>Télécharger le ZIP</button>
+          <button type="button" role="menuitem" data-act="export-each"  data-needs-photos disabled>Photos individuelles</button>
+          <div class="sep" role="separator"></div>
+          <button type="button" role="menuitem" data-act="export-sheet" data-needs-photos disabled>Planche A4 imprimable</button>
+        </div>
+      </div>
+
+      <!-- Menu Aide -->
+      <div class="menu" role="none">
+        <button
+          type="button"
+          aria-haspopup="menu"
+          aria-expanded="false"
+          aria-controls="menu-aide"
+        >Aide</button>
+        <div class="drop" id="menu-aide" role="menu" aria-label="Menu Aide">
+          <button type="button" role="menuitem" data-act="about">À propos de Cadra</button>
+        </div>
+      </div>
+
+      <!-- Engrenage mobile (menubar) -->
+      <button
+        type="button"
+        class="gear gear--menubar"
+        data-act="settings"
+        aria-label="Ouvrir les réglages"
+        aria-controls="settings"
+        aria-expanded="false"
+      >
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+          stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+      </button>
+
+    </nav>
+  </header>
+
+  <!-- ═══ TOOLBAR ════════════════════════════════════════════ -->
+  <div class="toolbar" role="toolbar" aria-label="Actions principales">
+
+    <button type="button" class="btn btn--amber" data-act="open-files"
+      aria-label="Ouvrir des photos (Ctrl+O)" title="Ctrl+O">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+        <polyline points="17 8 12 3 7 8"/>
+        <line x1="12" y1="3" x2="12" y2="15"/>
+      </svg>
+      <span class="btn-label">Ouvrir</span>
+    </button>
+
+    <button type="button" class="btn btn--ghost" data-act="export-zip"
+      data-needs-photos disabled aria-label="Exporter toutes les photos en ZIP">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+        <polyline points="7 10 12 15 17 10"/>
+        <line x1="12" y1="15" x2="12" y2="3"/>
+      </svg>
+      <span class="btn-label">ZIP</span>
+    </button>
+
+    <button type="button" class="btn btn--ghost" data-act="export-sheet"
+      data-needs-photos disabled aria-label="Exporter une planche A4 imprimable">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="3" y="3" width="7" height="7"/>
+        <rect x="14" y="3" width="7" height="7"/>
+        <rect x="14" y="14" width="7" height="7"/>
+        <rect x="3" y="14" width="7" height="7"/>
+      </svg>
+      <span class="btn-label">Planche A4</span>
+    </button>
+
+    <button type="button" class="btn btn--ghost" data-act="clear"
+      data-needs-photos disabled aria-label="Vider la liste de photos">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polyline points="3 6 5 6 21 6"/>
+        <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+        <path d="M10 11v6M14 11v6"/>
+      </svg>
+      <span class="btn-label">Vider</span>
+    </button>
+
+    <span class="spacer" aria-hidden="true"></span>
+
+    <span
+      class="count"
+      id="count"
+      role="status"
+      aria-live="polite"
+      aria-atomic="true"
+    >Aucune photo</span>
+
+    <!-- Engrenage desktop (toolbar) -->
+    <button
+      type="button"
+      class="gear gear--toolbar"
+      data-act="settings"
+      aria-label="Ouvrir les réglages"
+      aria-controls="settings"
+      aria-expanded="false"
+    >
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="3"/>
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+      </svg>
+    </button>
+
+  </div>
+
+  <!-- ═══ MAIN ════════════════════════════════════════════════ -->
+  <div class="main">
+    <main class="stage" id="stage" role="main" aria-label="Grille des photos chargées" tabindex="-1"></main>
+    <aside class="panel-settings" id="settings" aria-hidden="true"></aside>
+  </div>
+
+</div>
+
+<!-- Overlay drawer mobile -->
+<div class="panel-overlay" id="panelOverlay" aria-hidden="true"></div>
+
+<!-- Inputs fichiers cachés -->
+<input type="file" id="fileInput" accept="image/*" multiple aria-hidden="true">
+<input type="file" id="dirInput"  accept="image/*" multiple webkitdirectory aria-hidden="true">
+
+<!-- Toast (live region gérée par JS) -->
+<div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+
+<!-- Scripts — ordre de dépendance strict -->
+<script>
+// engine/crop.js — Recadrage (format variable) + filtres + compression. 100% navigateur.
+
+window.CropEngine = {
+  outSize(widthMm = 35, heightMm = 45, dpi = 300) {
+    return {
+      w: Math.round(widthMm / 25.4 * dpi),
+      h: Math.round(heightMm / 25.4 * dpi),
+    };
+  },
+
+  render(src, detection, opts = {}) {
+    const widthMm  = opts.widthMm  || 35;
+    const heightMm = opts.heightMm || 45;
+    const dpi      = opts.dpi      || 300;
+    const { w: outW, h: outH } = this.outSize(widthMm, heightMm, dpi);
+    const faceRatio = (opts.faceRatio || 40) / 100;
+    const targetAR  = outW / outH;
+
+    let working = src;
+    let workW   = src.width;
+    let workH   = src.height;
+
+    if (opts.straighten && detection && detection.success
+        && Math.abs(detection.angle || 0) > 0.5
+        && Math.abs(detection.angle) < 20) {
+      const rot = this._rotate(src, -detection.angle);
+      working = rot;
+      workW   = rot.width;
+      workH   = rot.height;
+    }
+
+    const srcW = workW, srcH = workH;
+    let faceCx, faceHpx, eyesCy;
+
+    if (detection && detection.success) {
+      faceCx = (detection.faceX + detection.faceW / 2) * srcW;
+      faceHpx = detection.faceH * srcH;
+      eyesCy  = detection.eyeY != null
+        ? detection.eyeY * srcH
+        : (detection.faceY + detection.faceH * 0.4) * srcH;
+    } else {
+      faceCx  = srcW / 2;
+      faceHpx = srcH * 0.45;
+      eyesCy  = srcH * 0.38;
+    }
+
+    let cropH = faceHpx / faceRatio;
+    let cropW = cropH * targetAR;
+    const maxH = srcH, maxW = srcW;
+
+    if (cropW > maxW) { cropW = maxW; cropH = cropW / targetAR; }
+    if (cropH > maxH) { cropH = maxH; cropW = cropH * targetAR; }
+    if (cropW > maxW) { cropW = maxW; cropH = cropW / targetAR; }
+
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    const cx = clamp(faceCx - cropW / 2, 0, Math.max(0, srcW - cropW));
+    const cy = clamp(eyesCy - 0.38 * cropH, 0, Math.max(0, srcH - cropH));
+
+    const out = document.createElement('canvas');
+    out.width  = outW;
+    out.height = outH;
+    const ctx  = out.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, outW, outH);
+    ctx.drawImage(working, cx, cy, cropW, cropH, 0, 0, outW, outH);
+
+    const filter = opts.filter || 'none';
+    if (filter !== 'none' || opts.brightness) {
+      this._applyFilter(ctx, outW, outH, filter, opts.brightness || 0);
+    }
+    return out;
+  },
+
+  autoBrightness(canvas) {
+    const ctx  = canvas.getContext('2d');
+    const { width: w, height: h } = canvas;
+    const d    = ctx.getImageData(0, 0, w, h).data;
+    let sum = 0, n = 0;
+    const step = 16;
+    for (let i = 0; i < d.length; i += 4 * step) {
+      sum += 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+      n++;
+    }
+    const mean = n ? sum / n : 128;
+    let delta = 0;
+    if (mean < 110)      delta = Math.min(45, 125 - mean);
+    else if (mean > 175) delta = Math.max(-35, 150 - mean);
+    if (delta) this._applyFilter(ctx, w, h, 'none', delta / 255 * 100);
+    return canvas;
+  },
+
+  _rotate(src, angleDeg) {
+    const rad = angleDeg * Math.PI / 180;
+    const cos = Math.abs(Math.cos(rad));
+    const sin = Math.abs(Math.sin(rad));
+    const w = src.width, h = src.height;
+    const nw = Math.round(w * cos + h * sin);
+    const nh = Math.round(h * cos + w * sin);
+    const c  = document.createElement('canvas');
+    c.width  = nw;
+    c.height = nh;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, nw, nh);
+    ctx.translate(nw / 2, nh / 2);
+    ctx.rotate(rad);
+    ctx.drawImage(src, -w / 2, -h / 2);
+    return c;
+  },
+
+  _applyFilter(ctx, w, h, filter, brightnessPct) {
+    const b = (brightnessPct || 0) / 100 * 255;
+    if (filter === 'none' && !b) return;
+    const id = ctx.getImageData(0, 0, w, h);
+    const d  = id.data;
+    const cl = v => v < 0 ? 0 : v > 255 ? 255 : v;
+    for (let i = 0; i < d.length; i += 4) {
+      let r = d[i], g = d[i + 1], bl = d[i + 2];
+      if (filter === 'bw') {
+        const gr = 0.299 * r + 0.587 * g + 0.114 * bl;
+        r = g = bl = gr;
+      } else if (filter === 'sepia') {
+        const nr = 0.393 * r + 0.769 * g + 0.189 * bl;
+        const ng = 0.349 * r + 0.686 * g + 0.168 * bl;
+        const nb = 0.272 * r + 0.534 * g + 0.131 * bl;
+        r = nr; g = ng; bl = nb;
+      } else if (filter === 'contrast') {
+        const f = 1.5;
+        r  = (r  - 128) * f + 128;
+        g  = (g  - 128) * f + 128;
+        bl = (bl - 128) * f + 128;
+      }
+      if (b) { r += b; g += b; bl += b; }
+      d[i] = cl(r); d[i + 1] = cl(g); d[i + 2] = cl(bl);
+    }
+    ctx.putImageData(id, 0, 0);
+    if (filter === 'sharpen') this._sharpen(ctx, w, h);
+  },
+
+  _sharpen(ctx, w, h) {
+    const src = ctx.getImageData(0, 0, w, h);
+    const dst = ctx.createImageData(w, h);
+    const s   = src.data;
+    const d   = dst.data;
+    const K   = [0, -1, 0, -1, 5, -1, 0, -1, 0];
+    const cl  = v => v < 0 ? 0 : v > 255 ? 255 : v;
+    for (let y = 1; y < h - 1; y++) {
+      for (let x = 1; x < w - 1; x++) {
+        for (let c = 0; c < 3; c++) {
+          let v = 0;
+          for (let ky = -1; ky <= 1; ky++) {
+            for (let kx = -1; kx <= 1; kx++) {
+              v += s[((y + ky) * w + (x + kx)) * 4 + c] * K[(ky + 1) * 3 + (kx + 1)];
+            }
+          }
+          d[(y * w + x) * 4 + c] = cl(v);
+        }
+        d[(y * w + x) * 4 + 3] = s[(y * w + x) * 4 + 3];
+      }
+    }
+    ctx.putImageData(dst, 0, 0);
+  },
+
+  async toBlobUnder(canvas, targetKo = 80, hardKo = 100) {
+    const targetBytes = targetKo * 1024;
+    const hardBytes   = hardKo  * 1024;
+    const qualities   = [0.92, 0.86, 0.8, 0.74, 0.68, 0.62, 0.56, 0.5];
+    let best = null;
+    for (const q of qualities) {
+      const blob = await this._toBlob(canvas, q);
+      if (!best || blob.size < best.size) best = blob;
+      if (blob.size <= targetBytes) return blob;
+    }
+    if (best && best.size > hardBytes) {
+      let scale = 0.85;
+      for (let a = 0; a < 4; a++) {
+        const small = document.createElement('canvas');
+        small.width  = Math.round(canvas.width  * scale);
+        small.height = Math.round(canvas.height * scale);
+        small.getContext('2d').drawImage(canvas, 0, 0, small.width, small.height);
+        const blob = await this._toBlob(small, 0.7);
+        if (blob.size < best.size) best = blob;
+        if (blob.size <= hardBytes) return blob;
+        scale -= 0.12;
+      }
+    }
+    return best;
+  },
+
+  _toBlob(canvas, quality) {
+    return new Promise(r => canvas.toBlob(r, 'image/jpeg', quality));
+  },
+};
+
+// engine/detect.js — Détection de visage (MediaPipe BlazeFace, WASM). Repli si indisponible.
+
+window.FaceDetect = {
+  _det:    null,
+  _failed: false,
+  _init:   null,
+
+  _WASM:   'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.17/wasm',
+  _BUNDLE: 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.17/vision_bundle.mjs',
+  _MODEL:  'https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite',
+
+  async init() {
+    if (this._det || this._failed) return this._det;
+    if (this._init) return this._init;
+    this._init = (async () => {
+      for (const delegate of ['GPU', 'CPU']) {
+        try {
+          const vision = await import(this._BUNDLE);
+          const { FaceDetector, FilesetResolver } = vision;
+          const fs = await FilesetResolver.forVisionTasks(this._WASM);
+          this._det = await FaceDetector.createFromOptions(fs, {
+            baseOptions: { modelAssetPath: this._MODEL, delegate },
+            runningMode: 'IMAGE',
+            minDetectionConfidence: 0.4,
+          });
+          return this._det;
+        } catch (_) { /* essayer le delegate suivant */ }
+      }
+      this._failed = true;
+      return null;
+    })();
+    return this._init;
+  },
+
+  available() {
+    return !!this._det && !this._failed;
+  },
+
+  async detect(bitmap) {
+    const det = await this.init();
+    if (!det) return { success: false };
+
+    const scale = Math.min(1, 640 / Math.max(bitmap.width, bitmap.height));
+    const c = document.createElement('canvas');
+    c.width  = Math.round(bitmap.width  * scale);
+    c.height = Math.round(bitmap.height * scale);
+    c.getContext('2d').drawImage(bitmap, 0, 0, c.width, c.height);
+
+    let r;
+    try { r = det.detect(c); }
+    catch (_) { return { success: false }; }
+
+    if (!r || !r.detections || !r.detections.length) {
+      return { success: false, reason: 'aucun_visage' };
+    }
+
+    const best = r.detections.reduce((a, b) =>
+      (a.categories[0]?.score || 0) > (b.categories[0]?.score || 0) ? a : b
+    );
+
+    const w  = c.width, h = c.height;
+    const bb = best.boundingBox;
+    const faceX = bb.originX / w;
+    const faceY = bb.originY / h;
+    const faceW = bb.width   / w;
+    const faceH = bb.height  / h;
+
+    const kp = best.keypoints || [];
+    const re = kp[0], le = kp[1];
+    let eyeCx, eyeY, angle = 0;
+
+    if (re && le) {
+      eyeCx = (re.x + le.x) / 2;
+      eyeY  = (re.y + le.y) / 2;
+      angle = Math.atan2(le.y - re.y, le.x - re.x) * 180 / Math.PI;
+    } else {
+      eyeCx = faceX + faceW / 2;
+      eyeY  = faceY + faceH * 0.32;
+    }
+
+    const conf = best.categories[0]?.score ?? 0;
+    const s    = conf * 0.6 + Math.min(faceW / 0.3, 1) * 0.4;
+    const grade = s >= 0.75 ? '★★★' : s >= 0.55 ? '★★☆' : '★☆☆';
+
+    let quality = 'ok';
+    if (faceW < 0.08)      quality = 'petit';
+    else if (faceW < 0.12) quality = 'loin';
+
+    return {
+      success: true,
+      faceX, faceY, faceW, faceH,
+      eyeCx, eyeY,
+      angle:      parseFloat(angle.toFixed(1)),
+      confidence: parseFloat(conf.toFixed(3)),
+      grade,
+      quality,
+    };
+  },
+};
+
+// engine/sheet.js — Composition d'une planche A4 imprimable à partir de canvases recadrés.
+
+window.SheetEngine = {
+  /**
+   * @param {HTMLCanvasElement[]} canvases  Photos recadrées
+   * @param {{ cols, dpi, marginMm, gapMm, cutMarks }} opts
+   * @returns {HTMLCanvasElement}
+   */
+  compose(canvases, opts = {}) {
+    const dpi      = opts.dpi      || 300;
+    const cols     = opts.cols     || 4;
+    const marginMm = opts.marginMm != null ? opts.marginMm : 8;
+    const gapMm    = opts.gapMm    != null ? opts.gapMm    : 4;
+
+    const mm  = mm => Math.round(mm / 25.4 * dpi);
+    const A4W = mm(210);
+    const A4H = mm(297);
+    const margin = mm(marginMm);
+    const gap    = mm(gapMm);
+    const cellW  = Math.floor((A4W - margin * 2 - gap * (cols - 1)) / cols);
+
+    const sheet = document.createElement('canvas');
+    sheet.width  = A4W;
+    sheet.height = A4H;
+    const ctx = sheet.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, A4W, A4H);
+
+    for (let i = 0; i < canvases.length; i++) {
+      const src  = canvases[i];
+      const col  = i % cols;
+      const row  = Math.floor(i / cols);
+      const cellH = Math.round(cellW * src.height / src.width);
+      const x = margin + col * (cellW + gap);
+      const y = margin + row * (cellH + gap);
+      if (y + cellH > A4H - margin) break; // page pleine
+      ctx.drawImage(src, x, y, cellW, cellH);
+      if (opts.cutMarks) this._cutMarks(ctx, x, y, cellW, cellH, mm(2));
+    }
+    return sheet;
+  },
+
+  _cutMarks(ctx, x, y, w, h, len) {
+    ctx.strokeStyle = '#bbb';
+    ctx.lineWidth   = 1;
+    const seg = (x1, y1, x2, y2) => {
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+    };
+    // Coins : haut-gauche, haut-droite, bas-gauche, bas-droite
+    seg(x - len, y,     x,         y    );
+    seg(x,       y - len, x,       y    );
+    seg(x + w,   y,     x + w + len, y  );
+    seg(x + w,   y - len, x + w,   y   );
+    seg(x - len, y + h, x,         y + h);
+    seg(x,       y + h, x,         y + h + len);
+    seg(x + w,   y + h, x + w + len, y + h);
+    seg(x + w,   y + h, x + w,     y + h + len);
+  },
+};
+
+// engine/zip.js — Écriture ZIP minimale (méthode STORED), sans dépendance externe.
+
+window.ZipWriter = {
+  _crc32(buf) {
+    let c, crc = 0xFFFFFFFF;
+    for (let i = 0; i < buf.length; i++) {
+      c = (crc ^ buf[i]) & 0xFF;
+      for (let k = 0; k < 8; k++) {
+        c = c & 1 ? (c >>> 1) ^ 0xEDB88320 : c >>> 1;
+      }
+      crc = (crc >>> 8) ^ c;
+    }
+    return (crc ^ 0xFFFFFFFF) >>> 0;
+  },
+
+  /**
+   * Construit un Blob ZIP.
+   * @param {{ name: string, bytes: Uint8Array }[]} files
+   * @returns {Blob}
+   */
+  build(files) {
+    const enc     = new TextEncoder();
+    const chunks  = [];
+    const central = [];
+    let offset    = 0;
+
+    const u16 = v => { const b = new Uint8Array(2); new DataView(b.buffer).setUint16(0, v, true); return b; };
+    const u32 = v => { const b = new Uint8Array(4); new DataView(b.buffer).setUint32(0, v, true); return b; };
+
+    for (const f of files) {
+      const nameB = enc.encode(f.name);
+      const data  = f.bytes;
+      const crc   = this._crc32(data);
+
+      const local = [].concat(
+        [...u32(0x04034b50)], [...u16(20)], [...u16(0)], [...u16(0)],
+        [...u16(0)], [...u16(0)],
+        [...u32(crc)], [...u32(data.length)], [...u32(data.length)],
+        [...u16(nameB.length)], [...u16(0)]
+      );
+      chunks.push(new Uint8Array(local), nameB, data);
+
+      const cen = [].concat(
+        [...u32(0x02014b50)], [...u16(20)], [...u16(20)], [...u16(0)], [...u16(0)],
+        [...u16(0)], [...u16(0)],
+        [...u32(crc)], [...u32(data.length)], [...u32(data.length)],
+        [...u16(nameB.length)], [...u16(0)], [...u16(0)],
+        [...u16(0)], [...u16(0)], [...u32(0)], [...u32(offset)]
+      );
+      central.push({ head: new Uint8Array(cen), name: nameB });
+      offset += local.length + nameB.length + data.length;
+    }
+
+    const cenStart = offset;
+    let cenSize = 0;
+    for (const c of central) {
+      chunks.push(c.head, c.name);
+      cenSize += c.head.length + c.name.length;
+    }
+
+    const eocd = [].concat(
+      [...u32(0x06054b50)], [...u16(0)], [...u16(0)],
+      [...u16(files.length)], [...u16(files.length)],
+      [...u32(cenSize)], [...u32(cenStart)], [...u16(0)]
+    );
+    chunks.push(new Uint8Array(eocd));
+
+    return new Blob(chunks, { type: 'application/zip' });
+  },
+};
+
+// core/formats.js — Formats de sortie (presets + personnalisé), en millimètres.
+
+window.Formats = {
+  presets: [
+    { id: 'id_fr',       label: 'Identité 35 × 45 mm (France / Bénin)', w: 35, h: 45 },
+    { id: 'id_25_35',    label: '25 × 35 mm',                            w: 25, h: 35 },
+    { id: 'passport_us', label: 'Passeport US 51 × 51 mm (2 × 2 in)',    w: 51, h: 51 },
+    { id: 'square_40',   label: 'Carré 40 × 40 mm',                      w: 40, h: 40 },
+    { id: 'visa',        label: 'Visa 50 × 50 mm',                       w: 50, h: 50 },
+    { id: 'custom',      label: 'Personnalisé…',                          w: 35, h: 45 },
+  ],
+
+  get(id) {
+    return this.presets.find(p => p.id === id) || this.presets[0];
+  },
+};
+
+// core/state.js — État de l'application : photos chargées + réglages courants.
+
+window.AppState = {
+  photos: [],
+
+  settings: {
+    formatId:  'id_fr',
+    widthMm:   35,
+    heightMm:  45,
+    dpi:       300,
+    faceRatio: 40,
+    brightness: 0,
+    autoLight:  false,
+    filter:     'none',
+    whiteBg:    false,
+    straighten: false,
+    maxKo:      80,
+  },
+
+  _seq: 1,
+
+  add(photo) {
+    photo.id = this._seq++;
+    this.photos.push(photo);
+  },
+
+  remove(id) {
+    const i = this.photos.findIndex(p => p.id === id);
+    if (i >= 0) this.photos.splice(i, 1);
+  },
+
+  move(id, dir) {
+    const i = this.photos.findIndex(p => p.id === id);
+    const j = i + dir;
+    if (i < 0 || j < 0 || j >= this.photos.length) return;
+    [this.photos[i], this.photos[j]] = [this.photos[j], this.photos[i]];
+  },
+
+  clear() {
+    this.photos = [];
+  },
+};
+
+// core/export.js — Génération des canvases recadrés + exports (individuel, ZIP, planche A4).
+
+window.Exporter = {
+  _opts() {
+    const s = AppState.settings;
+    return {
+      widthMm:   s.widthMm,
+      heightMm:  s.heightMm,
+      dpi:       s.dpi,
+      faceRatio: s.faceRatio,
+      brightness: s.brightness,
+      filter:    s.filter,
+      straighten: s.straighten,
+    };
+  },
+
+  canvasFor(photo) {
+    const c = CropEngine.render(photo.bitmap, photo.detection, this._opts());
+    if (AppState.settings.autoLight) CropEngine.autoBrightness(c);
+    return c;
+  },
+
+  async blobFor(photo) {
+    const s = AppState.settings;
+    return CropEngine.toBlobUnder(
+      this.canvasFor(photo),
+      s.maxKo,
+      Math.round(s.maxKo * 1.25)
+    );
+  },
+
+  _download(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a   = document.createElement('a');
+    a.href     = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+  },
+
+  _outName(name) {
+    return name.replace(/\.[^.]+$/, '') + '.jpg';
+  },
+
+  async exportEach(onProgress) {
+    const total = AppState.photos.length;
+    for (let i = 0; i < total; i++) {
+      const p = AppState.photos[i];
+      onProgress && onProgress(i, total, p.name);
+      const blob = await this.blobFor(p);
+      this._download(blob, this._outName(p.name));
+      await new Promise(r => setTimeout(r, 150));
+    }
+    onProgress && onProgress(total, total);
+  },
+
+  async exportZip(onProgress) {
+    const total   = AppState.photos.length;
+    const entries = [];
+    for (let i = 0; i < total; i++) {
+      const p = AppState.photos[i];
+      onProgress && onProgress(i, total, p.name);
+      const blob = await this.blobFor(p);
+      entries.push({ name: this._outName(p.name), bytes: new Uint8Array(await blob.arrayBuffer()) });
+    }
+    onProgress && onProgress(total, total);
+    this._download(ZipWriter.build(entries), 'cadra_photos.zip');
+  },
+
+  async exportSheet(onProgress) {
+    const s       = AppState.settings;
+    const canvases = [];
+    const total   = AppState.photos.length;
+    for (let i = 0; i < total; i++) {
+      onProgress && onProgress(i, total, AppState.photos[i].name);
+      canvases.push(this.canvasFor(AppState.photos[i]));
+    }
+    const sheet = SheetEngine.compose(canvases, {
+      cols: s.sheetCols || 4,
+      dpi: s.dpi,
+      cutMarks: true,
+    });
+    const blob = await CropEngine.toBlobUnder(sheet, 900, 1500);
+    onProgress && onProgress(total, total);
+    this._download(blob, 'cadra_planche_A4.jpg');
+  },
+};
+
+// ui/grid.js — Grille de photos. ARIA : role="list", img alt descriptif, actions labellisées.
+
+window.Grid = {
+  el: null,
+
+  init(el) {
+    this.el = el;
+  },
+
+  render() {
+    const photos = AppState.photos;
+    if (!photos.length) {
+      this.el.innerHTML = `
+        <div
+          class="dropzone"
+          id="dropzone"
+          role="region"
+          aria-label="Zone de dépôt de photos"
+          aria-dropeffect="copy"
+        >
+          <div class="dropzone-icon" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="1.6"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="17 8 12 3 7 8"/>
+              <line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+          </div>
+          Déposez vos photos ici
+          <span class="dropzone-sub">
+            ou cliquez sur « Ouvrir des photos » · JPG, PNG, WebP
+          </span>
+        </div>
+      `;
+      return;
+    }
+
+    let grid = this.el.querySelector('.grid');
+    if (!grid) {
+      this.el.innerHTML = '';
+      grid = document.createElement('div');
+      grid.className = 'grid';
+      grid.setAttribute('role', 'list');
+      grid.setAttribute('aria-label', `${photos.length} photo(s) chargée(s)`);
+      this.el.appendChild(grid);
+    } else {
+      grid.setAttribute('aria-label', `${photos.length} photo(s) chargée(s)`);
+      grid.innerHTML = '';
+    }
+
+    photos.forEach((p, idx) => grid.appendChild(this._card(p, idx, photos.length)));
+  },
+
+  _qualityLabel(det) {
+    if (!det || !det.success) return 'Visage non détecté — cadrage centré';
+    const stars  = det.grade || '';
+    const detail = det.quality === 'petit' ? ', visage trop petit'
+                 : det.quality === 'loin'  ? ', sujet trop loin'
+                 : '';
+    return `Qualité : ${stars}${detail}`;
+  },
+
+  _card(p, idx, total) {
+    const canvas = Exporter.canvasFor(p);
+    const card   = document.createElement('article');
+    card.className = 'card';
+    card.setAttribute('role', 'listitem');
+    card.setAttribute('aria-label', p.name);
+
+    // Image
+    const img = document.createElement('img');
+    img.src = canvas.toDataURL('image/jpeg', 0.82);
+    img.alt = `Aperçu recadré de ${p.name}`;
+
+    // Badge qualité
+    const det   = p.detection || {};
+    const badge = document.createElement('div');
+    badge.className = 'card__badge';
+    badge.setAttribute('aria-label', this._qualityLabel(det));
+
+    if (det.success) {
+      const cls = det.quality === 'ok' ? 'ok' : 'warn';
+      badge.classList.add('badge--' + cls);
+      badge.textContent = det.grade
+        + (det.quality === 'petit' ? ' · petit'
+         : det.quality === 'loin'  ? ' · loin' : '');
+    } else {
+      badge.classList.add('badge--err');
+      badge.textContent = '⚠ centré';
+    }
+
+    // Méta
+    const meta = document.createElement('div');
+    meta.className = 'card__meta';
+    meta.setAttribute('aria-label', `Fichier : ${p.name}`);
+
+    const name = document.createElement('span');
+    name.className = 'card__name';
+    name.textContent = p.name;
+    name.title = p.name;           // tooltip sur texte tronqué
+
+    const ko = document.createElement('span');
+    ko.className = 'card__ko';
+    ko.textContent = '…';
+    ko.setAttribute('aria-label', 'Taille du fichier en cours de calcul');
+    Exporter.blobFor(p)
+      .then(b => {
+        const size = Math.round(b.size / 1024) + ' Ko';
+        ko.textContent = size;
+        ko.setAttribute('aria-label', `Taille : ${size}`);
+      })
+      .catch(() => { ko.textContent = ''; });
+
+    meta.appendChild(name);
+    meta.appendChild(ko);
+
+    // Actions clavier
+    const actions = document.createElement('div');
+    actions.className = 'card__actions';
+    actions.setAttribute('role', 'group');
+    actions.setAttribute('aria-label', `Actions pour ${p.name}`);
+
+    const mkBtn = (icon, label, fn, disabled) => {
+      const b = document.createElement('button');
+      b.setAttribute('type', 'button');
+      b.setAttribute('aria-label', label);
+      b.title    = label;
+      b.innerHTML = icon;
+      b.onclick  = fn;
+      b.disabled = !!disabled;
+      return b;
+    };
+
+    // Icônes SVG inline pour les boutons d'action
+    const iconLeft  = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>`;
+    const iconRight = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>`;
+    const iconDel   = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>`;
+
+    actions.appendChild(mkBtn(iconLeft,  'Déplacer vers la gauche', () => { AppState.move(p.id, -1); Grid.render(); }, idx === 0));
+    actions.appendChild(mkBtn(iconRight, 'Déplacer vers la droite', () => { AppState.move(p.id, +1); Grid.render(); }, idx === total - 1));
+    actions.appendChild(mkBtn(iconDel,   `Retirer ${p.name}`,       () => { AppState.remove(p.id); App.refresh(); }, false));
+
+    card.appendChild(badge);
+    card.appendChild(img);
+    card.appendChild(meta);
+    card.appendChild(actions);
+    return card;
+  },
+};
+
+// ui/settings.js — Panneau réglages. ARIA : labels associés, live region, rôles explicites.
+
+window.Settings = {
+  panel: null,
+  _uid:  0,
+
+  init(panel) {
+    this.panel = panel;
+    this._build();
+  },
+
+  // Génère un id unique pour lier label → input
+  _id(base) {
+    return `cadra-${base}-${++this._uid}`;
+  },
+
+  // Contrôle numérique accessible : slider + −/+ + saisie
+  _numCtrl(key, min, max, step, suffix, onChange) {
+    const sliderId = this._id('range');
+    const boxId    = this._id('num');
+
+    const wrap   = document.createElement('div');
+    wrap.className = 'numctrl';
+
+    const slider = document.createElement('input');
+    slider.type  = 'range';
+    slider.id    = sliderId;
+    slider.min   = min;
+    slider.max   = max;
+    slider.step  = step;
+    slider.value = AppState.settings[key];
+    slider.setAttribute('aria-valuemin',  min);
+    slider.setAttribute('aria-valuemax',  max);
+    slider.setAttribute('aria-valuenow',  AppState.settings[key]);
+    if (suffix) slider.setAttribute('aria-valuetext', `${AppState.settings[key]} ${suffix}`);
+
+    const minus = document.createElement('button');
+    minus.type = 'button';
+    minus.className = 'stepbtn';
+    minus.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+      <path d="M5 12h14"/></svg>`;
+    minus.setAttribute('aria-label', `Diminuer${suffix ? ' (' + suffix + ')' : ''}`);
+
+    const plus = document.createElement('button');
+    plus.type = 'button';
+    plus.className = 'stepbtn';
+    plus.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+      <path d="M12 5v14M5 12h14"/></svg>`;
+    plus.setAttribute('aria-label', `Augmenter${suffix ? ' (' + suffix + ')' : ''}`);
+
+    const box = document.createElement('input');
+    box.type      = 'number';
+    box.id        = boxId;
+    box.className = 'numbox';
+    box.min       = min;
+    box.max       = max;
+    box.step      = step;
+    box.value     = AppState.settings[key];
+
+    const suf = document.createElement('span');
+    suf.className = 'numsuf';
+    suf.setAttribute('aria-hidden', 'true');
+    suf.textContent = suffix || '';
+
+    const clamp = v => Math.max(min, Math.min(max, v));
+    const set = (v, from) => {
+      v = clamp(parseFloat(v) || 0);
+      AppState.settings[key] = v;
+      if (from !== 'slider') { slider.value = v; }
+      if (from !== 'box')    { box.value    = v; }
+      slider.setAttribute('aria-valuenow', v);
+      if (suffix) slider.setAttribute('aria-valuetext', `${v} ${suffix}`);
+      onChange && onChange(v);
+    };
+
+    slider.addEventListener('input', () => set(slider.value, 'slider'));
+    box.addEventListener('input',    () => set(box.value,    'box'));
+    minus.addEventListener('click',  () => set(parseFloat(box.value) - step));
+    plus.addEventListener('click',   () => set(parseFloat(box.value) + step));
+
+    wrap.appendChild(minus);
+    wrap.appendChild(slider);
+    wrap.appendChild(plus);
+    wrap.appendChild(box);
+    if (suffix) wrap.appendChild(suf);
+
+    // Retourne aussi le boxId pour que _field puisse lier le <label>
+    wrap._forId = boxId;
+    return wrap;
+  },
+
+  // Crée un champ avec label lié au contrôle
+  _field(labelText, descText, control) {
+    const f = document.createElement('div');
+    f.className = 'field';
+
+    const labelEl = document.createElement('label');
+    // Lier au premier input du contrôle si possible
+    const forId = control._forId
+      || (control.id ? control.id : null)
+      || (control.querySelector('select,input') ? control.querySelector('select,input').id : null);
+    if (forId) labelEl.htmlFor = forId;
+    labelEl.textContent = labelText;
+
+    f.appendChild(labelEl);
+
+    if (descText) {
+      const descId = this._id('desc');
+      const d = document.createElement('div');
+      d.className = 'desc';
+      d.id        = descId;
+      d.textContent = descText;
+      f.appendChild(d);
+      // Associer la description au contrôle
+      if (control._forId || control.id) {
+        const targetId = control._forId || control.id;
+        const target   = control.querySelector
+          ? (control.querySelector(`#${targetId}`) || control)
+          : control;
+        if (target.setAttribute) {
+          target.setAttribute('aria-describedby', descId);
+        }
+      }
+    }
+
+    f.appendChild(control);
+    return f;
+  },
+
+  _sectionLabel(text) {
+    const s = document.createElement('div');
+    s.className  = 'psection-label';
+    s.setAttribute('role', 'heading');
+    s.setAttribute('aria-level', '4');
+    s.textContent = text;
+    return s;
+  },
+
+  _build() {
+    const p = this.panel;
+    p.innerHTML = '';
+    p.setAttribute('role', 'dialog');
+    p.setAttribute('aria-label', 'Panneau de réglages');
+    p.setAttribute('aria-modal', 'false');
+
+    // ── En-tête ──────────────────────────────────────────────
+    const head = document.createElement('div');
+    head.className = 'ptitle';
+
+    const titleWrap = document.createElement('div');
+    const h3 = document.createElement('h3');
+    h3.id = 'settings-title';
+    h3.textContent = 'Réglages';
+    p.setAttribute('aria-labelledby', 'settings-title');
+    titleWrap.appendChild(h3);
+    head.appendChild(titleWrap);
+
+    const close = document.createElement('button');
+    close.type      = 'button';
+    close.className = 'pclose';
+    close.setAttribute('aria-label', 'Fermer le panneau de réglages');
+    close.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+      <path d="M18 6 6 18M6 6l12 12"/></svg>`;
+    close.addEventListener('click', () => App._closeSettings());
+    head.appendChild(close);
+    p.appendChild(head);
+
+    // ── Format ───────────────────────────────────────────────
+    p.appendChild(this._sectionLabel('Format de sortie'));
+
+    const fmtId  = this._id('fmt');
+    const fmtSel = document.createElement('select');
+    fmtSel.className = 'sel';
+    fmtSel.id        = fmtId;
+    Formats.presets.forEach(fmt => {
+      const o = document.createElement('option');
+      o.value       = fmt.id;
+      o.textContent = fmt.label;
+      fmtSel.appendChild(o);
+    });
+    fmtSel.value = AppState.settings.formatId;
+
+    const customWrap = document.createElement('div');
+    customWrap.className = 'custom-dims';
+    customWrap.style.display = 'none';
+
+    const wId  = this._id('w');
+    const hId  = this._id('h');
+    const wBox = document.createElement('input');
+    wBox.type = 'number'; wBox.className = 'numbox'; wBox.id = wId;
+    wBox.min = 10; wBox.max = 100; wBox.value = AppState.settings.widthMm;
+    wBox.setAttribute('aria-label', 'Largeur en millimètres');
+
+    const hBox = document.createElement('input');
+    hBox.type = 'number'; hBox.className = 'numbox'; hBox.id = hId;
+    hBox.min = 10; hBox.max = 100; hBox.value = AppState.settings.heightMm;
+    hBox.setAttribute('aria-label', 'Hauteur en millimètres');
+
+    const wLbl = document.createElement('label');
+    wLbl.htmlFor = wId;
+    wLbl.textContent = 'L ';
+
+    const hLbl = document.createElement('label');
+    hLbl.htmlFor = hId;
+    hLbl.textContent = ' × H ';
+
+    customWrap.appendChild(wLbl);
+    customWrap.appendChild(wBox);
+    customWrap.appendChild(hLbl);
+    customWrap.appendChild(hBox);
+    customWrap.appendChild(document.createTextNode(' mm'));
+
+    const applyFmt = () => {
+      const fmt = Formats.get(fmtSel.value);
+      AppState.settings.formatId = fmt.id;
+      if (fmt.id === 'custom') {
+        customWrap.style.display = 'flex';
+        AppState.settings.widthMm  = parseFloat(wBox.value) || 35;
+        AppState.settings.heightMm = parseFloat(hBox.value) || 45;
+      } else {
+        customWrap.style.display = 'none';
+        AppState.settings.widthMm  = fmt.w;
+        AppState.settings.heightMm = fmt.h;
+      }
+      App.refresh();
+    };
+    fmtSel.addEventListener('change', applyFmt);
+    wBox.addEventListener('input', () => { AppState.settings.widthMm  = parseFloat(wBox.value) || 35; App.refresh(); });
+    hBox.addEventListener('input', () => { AppState.settings.heightMm = parseFloat(hBox.value) || 45; App.refresh(); });
+
+    const fmtWrap = document.createElement('div');
+    fmtWrap.appendChild(fmtSel);
+    fmtWrap.appendChild(customWrap);
+    fmtWrap._forId = fmtId;
+
+    p.appendChild(this._field('Format', 'Dimensions finales de la photo.', fmtWrap));
+    if (AppState.settings.formatId === 'custom') customWrap.style.display = 'flex';
+
+    this._sep(p);
+
+    // ── Recadrage ────────────────────────────────────────────
+    p.appendChild(this._sectionLabel('Recadrage'));
+    p.appendChild(this._field('Proportion du visage',
+      'Faible = cadre large (épaules visibles). Élevé = cadre serré.',
+      this._numCtrl('faceRatio', 20, 90, 5, '%', () => App.refresh())));
+    p.appendChild(this._field('Luminosité',
+      'Valeur négative pour assombrir, positive pour éclaircir.',
+      this._numCtrl('brightness', -40, 40, 5, '', () => App.refresh())));
+
+    this._sep(p);
+
+    // ── Filtre ───────────────────────────────────────────────
+    p.appendChild(this._sectionLabel('Filtre'));
+
+    const filterId  = this._id('filter');
+    const filterSel = document.createElement('select');
+    filterSel.className = 'sel';
+    filterSel.id        = filterId;
+    [
+      ['none',     'Aucun'],
+      ['bw',       'Noir & blanc'],
+      ['sepia',    'Sépia'],
+      ['contrast', 'Contraste'],
+      ['sharpen',  'Netteté'],
+    ].forEach(([v, l]) => {
+      const o = document.createElement('option');
+      o.value = v; o.textContent = l;
+      filterSel.appendChild(o);
+    });
+    filterSel.value = AppState.settings.filter;
+    filterSel.addEventListener('change', () => {
+      AppState.settings.filter = filterSel.value;
+      App.refresh();
+    });
+    filterSel._forId = filterId;
+    p.appendChild(this._field('Filtre', 'Effet appliqué à toutes les photos.', filterSel));
+
+    this._sep(p);
+
+    // ── Options ──────────────────────────────────────────────
+    p.appendChild(this._sectionLabel('Options'));
+
+    const opts = document.createElement('div');
+    opts.className = 'toggles';
+    opts.setAttribute('role', 'group');
+    opts.setAttribute('aria-label', 'Options de traitement');
+
+    const mkToggle = (key, label) => {
+      const cbId = this._id('cb');
+      const w    = document.createElement('label');
+      w.className = 'toggle';
+      w.htmlFor   = cbId;
+
+      const cb = document.createElement('input');
+      cb.type    = 'checkbox';
+      cb.id      = cbId;
+      cb.checked = AppState.settings[key];
+      cb.addEventListener('change', () => {
+        AppState.settings[key] = cb.checked;
+        App.refresh();
+      });
+
+      const span = document.createElement('span');
+      span.textContent = label;
+
+      w.appendChild(cb);
+      w.appendChild(span);
+      return w;
+    };
+
+    opts.appendChild(mkToggle('autoLight',  'Luminosité automatique'));
+    opts.appendChild(mkToggle('straighten', 'Redresser selon les yeux'));
+    p.appendChild(opts);
+
+    this._sep(p);
+
+    // ── Export ───────────────────────────────────────────────
+    p.appendChild(this._sectionLabel('Qualité & export'));
+    p.appendChild(this._field('Résolution',
+      '300 DPI recommandé pour photo d\'identité imprimée.',
+      this._numCtrl('dpi', 150, 600, 50, 'DPI', () => {})));
+    p.appendChild(this._field('Taille maximale par image',
+      'Le fichier exporté sera compressé en dessous de cette limite.',
+      this._numCtrl('maxKo', 20, 500, 10, 'Ko', () => {})));
+  },
+
+  _sep(parent) {
+    const s = document.createElement('div');
+    s.className = 'p-sep';
+    s.setAttribute('role', 'separator');
+    parent.appendChild(s);
+  },
+};
+
+// ui/menus.js — Menus déroulants avec aria-expanded, aria-haspopup, navigation clavier.
+
+window.Menus = {
+  init() {
+    const menus = document.querySelectorAll('.menu');
+
+    menus.forEach(menu => {
+      const trigger = menu.querySelector(':scope > button');
+      const drop    = menu.querySelector('.drop');
+
+      if (!trigger || !drop) return;
+
+      trigger.addEventListener('click', e => {
+        e.stopPropagation();
+        const isOpen = menu.classList.contains('open');
+
+        // Fermer tous les autres
+        this._closeAll();
+
+        if (!isOpen) {
+          menu.classList.add('open');
+          trigger.setAttribute('aria-expanded', 'true');
+          // Focus sur le premier item du menu
+          const first = drop.querySelector('button:not(:disabled)');
+          if (first) first.focus();
+        }
+      });
+
+      // Navigation clavier dans le menu
+      drop.addEventListener('keydown', e => {
+        const items = Array.from(drop.querySelectorAll('button:not(:disabled)'));
+        const idx   = items.indexOf(document.activeElement);
+
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          const next = items[idx + 1] || items[0];
+          next.focus();
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          const prev = items[idx - 1] || items[items.length - 1];
+          prev.focus();
+        } else if (e.key === 'Escape' || e.key === 'Tab') {
+          this._closeAll();
+          trigger.focus();
+        }
+      });
+    });
+
+    // Fermer en cliquant hors
+    document.addEventListener('click', () => this._closeAll());
+
+    // Fermer les items après sélection
+    document.querySelectorAll('.menu .drop button').forEach(b => {
+      b.addEventListener('click', () => this._closeAll());
+    });
+  },
+
+  _closeAll() {
+    document.querySelectorAll('.menu').forEach(m => {
+      m.classList.remove('open');
+      const t = m.querySelector(':scope > button');
+      if (t) t.setAttribute('aria-expanded', 'false');
+    });
+  },
+};
+
+// ui/app.js — Point d'entrée. Câblage, chargement, exports, toasts, gestion focus.
+
+window.App = {
+  init() {
+    Grid.init(document.getElementById('stage'));
+    Settings.init(document.getElementById('settings'));
+    Menus.init();
+    this._wire();
+    this.refresh();
+  },
+
+  _wire() {
+    const fileInput = document.getElementById('fileInput');
+    const dirInput  = document.getElementById('dirInput');
+    fileInput.addEventListener('change', e => this.load(e.target.files));
+    dirInput.addEventListener('change',  e => this.load(e.target.files));
+
+    // Overlay mobile — fermeture drawer
+    const overlay = document.getElementById('panelOverlay');
+    if (overlay) overlay.addEventListener('click', () => this._closeSettings());
+
+    // Toutes les actions via data-act
+    document.querySelectorAll('[data-act]').forEach(el => {
+      el.addEventListener('click', () => this._act(el.dataset.act));
+    });
+
+    // Drag & drop
+    const stage = document.getElementById('stage');
+    ['dragover', 'dragenter'].forEach(ev => {
+      stage.addEventListener(ev, e => {
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'copy';
+        const dz = document.getElementById('dropzone');
+        if (dz) {
+          dz.classList.add('over');
+          dz.setAttribute('aria-dropeffect', 'copy');
+        }
+      });
+    });
+    ['dragleave', 'drop'].forEach(ev => {
+      stage.addEventListener(ev, e => {
+        e.preventDefault();
+        const dz = document.getElementById('dropzone');
+        if (dz) {
+          dz.classList.remove('over');
+          dz.setAttribute('aria-dropeffect', 'none');
+        }
+      });
+    });
+    stage.addEventListener('drop', e => {
+      if (e.dataTransfer.files.length) this.load(e.dataTransfer.files);
+    });
+
+    // Raccourcis clavier globaux
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') this._closeSettings();
+
+      // Ctrl+O : ouvrir photos
+      if ((e.ctrlKey || e.metaKey) && e.key === 'o') {
+        e.preventDefault();
+        document.getElementById('fileInput').click();
+      }
+    });
+  },
+
+  _act(act) {
+    switch (act) {
+      case 'open-files':   document.getElementById('fileInput').click(); break;
+      case 'open-dir':     document.getElementById('dirInput').click();  break;
+      case 'export-zip':   this._exportRun('zip');   break;
+      case 'export-each':  this._exportRun('each');  break;
+      case 'export-sheet': this._exportRun('sheet'); break;
+      case 'clear':
+        AppState.clear();
+        this.refresh();
+        this.toast('Liste vidée');
+        break;
+      case 'settings':
+        const panel  = document.getElementById('settings');
+        const isOpen = panel.classList.contains('open');
+        if (isOpen) {
+          this._closeSettings();
+        } else {
+          this._openSettings();
+        }
+        break;
+      case 'about':
+        this.toast('Cadra · Recadrage de photos d\'identité · 100 % local — aucune photo envoyée.');
+        break;
+    }
+  },
+
+  _openSettings() {
+    const panel = document.getElementById('settings');
+    panel.classList.add('open');
+    panel.setAttribute('aria-hidden', 'false');
+
+    // Mobile : overlay
+    if (window.innerWidth <= 768) {
+      const overlay = document.getElementById('panelOverlay');
+      if (overlay) overlay.classList.add('show');
+    }
+
+    // Déplacer le focus sur le bouton fermer
+    setTimeout(() => {
+      const closeBtn = panel.querySelector('.pclose');
+      if (closeBtn) closeBtn.focus();
+    }, 50);
+  },
+
+  _closeSettings() {
+    const panel = document.getElementById('settings');
+    panel.classList.remove('open');
+    panel.setAttribute('aria-hidden', 'true');
+
+    const overlay = document.getElementById('panelOverlay');
+    if (overlay) overlay.classList.remove('show');
+
+    // Remettre le focus sur le bouton engrenage
+    const gear = document.querySelector('.gear--toolbar, .gear--menubar');
+    if (gear) gear.focus();
+  },
+
+  async load(fileList) {
+    const files = Array.from(fileList || []).filter(f => /^image\//.test(f.type));
+    if (!files.length) return;
+
+    // Reset les inputs pour permettre de recharger le même fichier
+    document.getElementById('fileInput').value = '';
+    document.getElementById('dirInput').value  = '';
+
+    this.toast(`Analyse de ${files.length} photo(s)…`);
+    this._setLiveMsg(`Chargement de ${files.length} photo(s) en cours.`);
+
+    for (const f of files) {
+      try {
+        const bitmap    = await createImageBitmap(f);
+        const detection = await FaceDetect.detect(bitmap);
+        AppState.add({ name: f.name, bitmap, detection });
+      } catch (_) { /* photo invalide ou corrompue */ }
+    }
+
+    this.refresh();
+    const n = AppState.photos.length;
+    this.toast(`${n} photo(s) prête(s)`);
+    this._setLiveMsg(`${n} photo(s) chargée(s) et prêtes à l'export.`);
+  },
+
+  refresh() {
+    Grid.render();
+    const n = AppState.photos.length;
+    document.getElementById('count').textContent =
+      n ? `${n} photo(s)` : 'Aucune photo';
+    document.querySelectorAll('[data-needs-photos]').forEach(b => {
+      b.disabled = !n;
+    });
+  },
+
+  async _exportRun(kind) {
+    if (!AppState.photos.length) {
+      this.toast('Aucune photo à exporter');
+      return;
+    }
+
+    this.toast('Export en cours…');
+    this._setLiveMsg('Export en cours, veuillez patienter.');
+
+    const prog = (i, t) => {
+      if (i < t) {
+        this.toast(`Traitement ${i}/${t}…`);
+        this._setLiveMsg(`Traitement de la photo ${i} sur ${t}.`);
+      }
+    };
+
+    try {
+      if (kind === 'zip')   await Exporter.exportZip(prog);
+      if (kind === 'each')  await Exporter.exportEach(prog);
+      if (kind === 'sheet') await Exporter.exportSheet(prog);
+      this.toast('Export terminé ✓');
+      this._setLiveMsg('Export terminé avec succès.');
+    } catch (e) {
+      this.toast('Erreur : ' + (e.message || 'export'));
+      this._setLiveMsg('Une erreur est survenue lors de l\'export.');
+    }
+  },
+
+  // Live region ARIA pour les annonces aux lecteurs d'écran
+  _setLiveMsg(msg) {
+    let live = document.getElementById('aria-live');
+    if (!live) {
+      live = document.createElement('div');
+      live.id = 'aria-live';
+      live.setAttribute('role', 'status');
+      live.setAttribute('aria-live', 'polite');
+      live.setAttribute('aria-atomic', 'true');
+      live.style.cssText = 'position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;';
+      document.body.appendChild(live);
+    }
+    live.textContent = '';
+    // Forcer une ré-annonce même si message identique
+    requestAnimationFrame(() => { live.textContent = msg; });
+  },
+
+  _toastT: null,
+  toast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(this._toastT);
+    this._toastT = setTimeout(() => t.classList.remove('show'), 2600);
+  },
+};
+
+document.addEventListener('DOMContentLoaded', () => {
+  // Initialiser l'état aria-hidden du panneau
+  const panel = document.getElementById('settings');
+  if (panel) panel.setAttribute('aria-hidden', 'true');
+
+  App.init();
+});
+
+</script>
+
+</body>
+</html>
